@@ -494,7 +494,14 @@ function gact(a){if(activeRef)activeRef.child('touch_cmd').set({type:'global',ac
 // COMMANDS
 function cmd(type,args){
   if(!activeRef){alert('Pehle device select karo');return;}
+  // Set command once - phone execute karega aur khud delete karega
   activeRef.child('command').set({type,args,ts:Date.now()});
+  // Mirror start special case - sirf ek baar bhejo
+  if(type==='startmirror'){
+    setTimeout(()=>{
+      activeRef.child('command').remove();
+    }, 3000);
+  }
 }
 function sendClip(){
   const t=ge('clip-txt').value.trim();
