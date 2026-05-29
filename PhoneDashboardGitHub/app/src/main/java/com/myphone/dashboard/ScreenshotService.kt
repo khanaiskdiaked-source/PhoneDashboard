@@ -15,7 +15,6 @@ import android.util.Base64
 import android.util.DisplayMetrics
 import android.view.WindowManager
 import com.google.firebase.database.FirebaseDatabase
-import com.google.firebase.database.ServerValue
 import kotlinx.coroutines.*
 import java.io.ByteArrayOutputStream
 
@@ -26,7 +25,6 @@ class ScreenshotService : Service() {
     private var imageReader: ImageReader? = null
     private var job: Job? = null
     private var deviceId = "device1"
-    private var lastFrameHash = 0
 
     companion object {
         const val ACTION_START = "START_SCREENSHOT"
@@ -39,11 +37,12 @@ class ScreenshotService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        startForeground(2001, Notification.Builder(this, "screen")
+        val notif = Notification.Builder(this, "screen")
             .setContentTitle("Phone Dashboard")
             .setContentText("Screen mirror active")
             .setSmallIcon(android.R.drawable.ic_menu_camera)
-            .build())
+            .build()
+        startForeground(2001, notif)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -51,41 +50,74 @@ class ScreenshotService : Service() {
             ACTION_START -> {
                 deviceId = intent.getStringExtra("device_id") ?: "device1"
                 val code = intent.getIntExtra(EXTRA_CODE, -1)
-                val data = intent.getParcelableExtra<Intent>(EXTRA_DATA)
-                if (code != -1 && data != null) startCapture(code, data)
+                val data = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                    intent.getParcelableExtra(EXTRA_DATA, Intent::class.java)
+                else
+                    @Suppress("DEPRECATION") intent.getParcelableExtra(EXTRA_DATA)
+
+                if (code != -1 && data != null) {
+                    Handler(Looper.getMainLooper()).post {
+                        startCapture(code, data)
+                    }
+                }
             }
-            ACTION_STOP -> { stopCapture(); stopSelf() }
+            ACTION_STOP -> {
+                stopCapture()
+                stopSelf()
+            }
         }
         return START_NOT_STICKY
     }
 
     private fun startCapture(resultCode: Int, data: Intent) {
-        isRunning = true
-        val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        mediaProjection = mpm.getMediaProjection(resultCode, data)
+        try {
+            isRunning = true
 
-        val metrics = DisplayMetrics()
-        @Suppress("DEPRECATION")
-        (getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.getMetrics(metrics)
+            val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            mediaProjection = mpm.getMediaProjection(resultCode, data)
 
-        // Small size = fast transfer
-        val width  = metrics.widthPixels / 3
-        val height = metrics.heightPixels / 3
-
-        // ImageReader with more buffer for speed
-        imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 3)
-
-        virtualDisplay = mediaProjection?.createVirtualDisplay(
-            "Capture", width, height, metrics.densityDpi,
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            imageReader?.surface, null, null
-        )
-
-        job = CoroutineScope(Dispatchers.IO).launch {
-            while (isRunning) {
-                takeScreenshot()
-                delay(100) // 100ms = ~10 frames per second
+            if (mediaProjection == null) {
+                isRunning = false
+                return
             }
+
+            // Register callback to handle projection stop
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                mediaProjection?.registerCallback(object : MediaProjection.Callback() {
+                    override fun onStop() {
+                        stopCapture()
+                    }
+                }, Handler(Looper.getMainLooper()))
+            }
+
+            val metrics = DisplayMetrics()
+            @Suppress("DEPRECATION")
+            (getSystemService(Context.WINDOW_SERVICE) as WindowManager)
+                .defaultDisplay.getMetrics(metrics)
+
+            val width  = metrics.widthPixels / 3
+            val height = metrics.heightPixels / 3
+            val dpi    = metrics.densityDpi
+
+            imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 3)
+
+            virtualDisplay = mediaProjection?.createVirtualDisplay(
+                "ScreenCapture", width, height, dpi,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                imageReader?.surface, null, null
+            )
+
+            // Start sending frames
+            job = CoroutineScope(Dispatchers.IO).launch {
+                delay(500) // Wait for first frame
+                while (isRunning) {
+                    takeScreenshot()
+                    delay(200)
+                }
+            }
+
+        } catch (e: Exception) {
+            isRunning = false
         }
     }
 
@@ -94,48 +126,39 @@ class ScreenshotService : Service() {
             val image = imageReader?.acquireLatestImage() ?: return
             val planes = image.planes
             val buffer = planes[0].buffer
-            val rowPadding = planes[0].rowStride - planes[0].pixelStride * image.width
+            val pixelStride = planes[0].pixelStride
+            val rowStride   = planes[0].rowStride
+            val rowPadding  = rowStride - pixelStride * image.width
 
-            val bitmap = Bitmap.createBitmap(
-                image.width + rowPadding / planes[0].pixelStride,
-                image.height, Bitmap.Config.ARGB_8888
-            )
+            val w = image.width + rowPadding / pixelStride
+            val h = image.height
+
+            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             bitmap.copyPixelsFromBuffer(buffer)
             image.close()
 
-            // Check if frame changed (skip duplicate frames)
-            val frameHash = bitmap.hashCode()
-            if (frameHash == lastFrameHash) {
-                bitmap.recycle()
-                return
-            }
-            lastFrameHash = frameHash
-
-            // Low quality = fast upload
             val out = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 25, out)
-            val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 30, out)
             bitmap.recycle()
 
-            // Firebase mein bhejo
+            val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+
             FirebaseDatabase.getInstance()
                 .getReference("devices/$deviceId/screenshot")
                 .setValue(mapOf(
                     "data" to b64,
-                    "ts"   to System.currentTimeMillis() / 1000,
-                    "w"    to image.width,
-                    "h"    to image.height
+                    "ts"   to System.currentTimeMillis() / 1000
                 ))
 
-        } catch (e: Exception) { /* ignore */ }
+        } catch (e: Exception) { /* ignore single frame errors */ }
     }
 
     private fun stopCapture() {
         isRunning = false
         job?.cancel()
-        virtualDisplay?.release()
-        imageReader?.close()
-        mediaProjection?.stop()
+        try { virtualDisplay?.release() } catch (e: Exception) {}
+        try { imageReader?.close() }      catch (e: Exception) {}
+        try { mediaProjection?.stop() }   catch (e: Exception) {}
         FirebaseDatabase.getInstance()
             .getReference("devices/$deviceId/screenshot")
             .removeValue()
@@ -143,12 +166,16 @@ class ScreenshotService : Service() {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getSystemService(NotificationManager::class.java)
-                .createNotificationChannel(NotificationChannel(
-                    "screen", "Screen Mirror", NotificationManager.IMPORTANCE_LOW))
+            val nm = getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(
+                "screen", "Screen Mirror", NotificationManager.IMPORTANCE_LOW))
         }
     }
 
     override fun onBind(intent: Intent?) = null
-    override fun onDestroy() { super.onDestroy(); stopCapture() }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        stopCapture()
+    }
 }
