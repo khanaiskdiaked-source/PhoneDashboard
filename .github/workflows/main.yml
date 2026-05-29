@@ -32,9 +32,15 @@ jobs:
         working-directory: PhoneDashboardGitHub
         run: gradle wrapper --gradle-version 8.0
 
+      - name: Enable AndroidX
+        working-directory: PhoneDashboardGitHub
+        run: |
+          echo "android.useAndroidX=true" >> gradle.properties
+          echo "android.enableJetifier=true" >> gradle.properties
+
       - name: Build APK
         working-directory: PhoneDashboardGitHub
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
