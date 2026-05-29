@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Phone Dashboard</string>
+    <string name="accessibility_desc">Remote Touch Control for Phone Dashboard</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.PhoneDashboard" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">#4f8ef7</item>
+        <item name="colorPrimaryDark">#0f1117</item>
+        <item name="colorAccent">#4f8ef7</item>
+        <item name="android:windowBackground">#0f1117</item>
+        <item name="android:statusBarColor">#0f1117</item>
+    </style>
+</resources>

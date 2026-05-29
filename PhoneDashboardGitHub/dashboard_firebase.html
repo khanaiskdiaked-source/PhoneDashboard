@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone Dashboard</title>
+<style>
+:root{--bg:#0f1117;--sur:#1a1d27;--sur2:#222535;--bdr:#2e3148;--txt:#e8eaf6;--mut:#7b7f9e;--acc:#4f8ef7;--grn:#4caf50;--red:#f44336;--amb:#ff9800}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+
+/* PIN */
+#lockscreen{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.pin-dots{display:flex;gap:12px}
+.pin-dot{width:14px;height:14px;border-radius:50%;background:var(--bdr);transition:background .2s}
+.pin-dot.filled{background:var(--acc)}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:210px}
+.pinbtn{padding:15px;background:var(--sur);border:1px solid var(--bdr);border-radius:12px;color:var(--txt);font-size:20px;cursor:pointer;text-align:center}
+.pinbtn:hover{background:var(--sur2)}
+
+/* HEADER */
+header{background:var(--sur);border-bottom:1px solid var(--bdr);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.logo{font-size:16px;font-weight:600}
+.hbtn{background:none;border:1px solid var(--bdr);color:var(--mut);padding:5px 12px;border-radius:8px;font-size:12px;cursor:pointer}
+.hbtn:hover{border-color:var(--acc);color:var(--acc)}
+
+/* DEVICE LIST */
+#dev-list-page{padding:20px}
+.page-title{font-size:18px;font-weight:600;margin-bottom:6px}
+.page-sub{font-size:13px;color:var(--mut);margin-bottom:20px}
+.dev-card{background:var(--sur);border:1px solid var(--bdr);border-radius:14px;padding:16px 18px;margin-bottom:12px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:14px}
+.dev-card:hover{border-color:var(--acc);transform:translateY(-1px)}
+.dev-icon{width:48px;height:48px;border-radius:12px;background:var(--sur2);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.dev-name{font-size:15px;font-weight:500;margin-bottom:3px}
+.dev-model{font-size:12px;color:var(--mut)}
+.dev-badge{font-size:11px;padding:3px 10px;border-radius:20px;margin-left:auto;white-space:nowrap}
+.online-badge{background:#1b2a1b;color:var(--grn);border:1px solid #2d4a2d}
+.offline-badge{background:#222535;color:var(--mut);border:1px solid var(--bdr)}
+.dev-stats{display:flex;gap:12px;margin-top:6px;font-size:11px;color:var(--mut)}
+
+/* DEVICE DETAIL */
+#dev-detail-page{display:none}
+.back-bar{padding:12px 20px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--bdr);background:var(--sur)}
+.back-btn{background:none;border:none;color:var(--acc);cursor:pointer;font-size:14px;display:flex;align-items:center;gap:4px}
+.dev-header{padding:16px 20px;background:var(--sur);border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:14px}
+.dev-avatar{width:52px;height:52px;border-radius:14px;background:var(--sur2);display:flex;align-items:center;justify-content:center;font-size:28px}
+
+/* TABS */
+.tabs{display:flex;gap:4px;padding:8px 16px;background:var(--sur);border-bottom:1px solid var(--bdr);overflow-x:auto;scrollbar-width:none}
+.tab{padding:7px 13px;border-radius:8px;font-size:12px;cursor:pointer;white-space:nowrap;color:var(--mut);background:transparent;border:none}
+.tab.active{background:var(--acc);color:#fff}
+
+/* CONTENT */
+.tab-content{display:none;padding:16px 20px;max-width:900px;margin:0 auto}
+.tab-content.active{display:block}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+@media(max-width:600px){.g2{grid-template-columns:1fr}}
+.card{background:var(--sur);border:1px solid var(--bdr);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.ct{font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.metric{background:var(--sur2);border-radius:10px;padding:12px;text-align:center}
+.ml{font-size:10px;color:var(--mut);margin-bottom:4px;text-transform:uppercase}
+.mv{font-size:20px;font-weight:600}
+.ms{font-size:10px;color:var(--mut);margin-top:2px}
+.btn{padding:8px 14px;background:var(--acc);color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-weight:500;width:100%;margin-top:4px}
+.btn-red{background:var(--red)}
+.btn-grn{background:var(--grn)}
+.btn-sm{width:auto;padding:6px 12px}
+.ab{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--sur2);border:1px solid var(--bdr);border-radius:8px;color:var(--txt);font-size:12px;cursor:pointer;width:100%;margin-bottom:6px}
+.ab:hover{background:var(--bdr)}
+.ag2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+textarea,input[type=text]{width:100%;background:var(--bg);border:1px solid var(--bdr);border-radius:8px;padding:8px 10px;color:var(--txt);font-size:13px;margin-bottom:7px;font-family:inherit}
+textarea{resize:none;min-height:60px}
+input:focus,textarea:focus{outline:none;border-color:var(--acc)}
+.msg{font-size:11px;color:var(--grn);margin-top:4px;min-height:14px}
+.msg.err{color:var(--red)}
+.li{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid var(--bdr);font-size:12px}
+.li:last-child{border-bottom:none}
+.li-main{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li-right{font-size:11px;color:var(--mut);white-space:nowrap}
+.scroll{max-height:280px;overflow-y:auto}
+.tag{font-size:10px;padding:2px 6px;border-radius:20px;font-weight:500}
+.t-in{background:#1b2a1b;color:var(--grn)}
+.t-out{background:#1a2233;color:var(--acc)}
+.t-mis{background:#2a1b1b;color:var(--red)}
+.bt{height:5px;background:var(--sur2);border-radius:3px;overflow:hidden;margin-top:4px}
+.bf{height:100%;border-radius:3px}
+.empty-state{text-align:center;padding:40px 20px;color:var(--mut)}
+.empty-state div{font-size:40px;margin-bottom:10px}
+input[type=password]{width:100%;background:var(--bg);border:1px solid var(--bdr);border-radius:8px;padding:8px 10px;color:var(--txt);font-size:13px;margin-bottom:7px}
+</style>
+</head>
+<body>
+
+<!-- PIN -->
+<div id="lockscreen">
+  <div style="font-size:44px">🔐</div>
+  <h2 style="font-size:20px">Phone Dashboard</h2>
+  <p style="color:var(--mut);font-size:13px">PIN daalo</p>
+  <div class="pin-dots">
+    <div class="pin-dot" id="d0"></div><div class="pin-dot" id="d1"></div>
+    <div class="pin-dot" id="d2"></div><div class="pin-dot" id="d3"></div>
+  </div>
+  <div class="pinpad">
+    <div class="pinbtn" onclick="pp('1')">1</div><div class="pinbtn" onclick="pp('2')">2</div><div class="pinbtn" onclick="pp('3')">3</div>
+    <div class="pinbtn" onclick="pp('4')">4</div><div class="pinbtn" onclick="pp('5')">5</div><div class="pinbtn" onclick="pp('6')">6</div>
+    <div class="pinbtn" onclick="pp('7')">7</div><div class="pinbtn" onclick="pp('8')">8</div><div class="pinbtn" onclick="pp('9')">9</div>
+    <div class="pinbtn" onclick="pc()" style="font-size:12px">Clear</div>
+    <div class="pinbtn" onclick="pp('0')">0</div>
+    <div class="pinbtn" onclick="pd()">⌫</div>
+  </div>
+  <div id="pin-err" style="font-size:13px;color:var(--red);min-height:18px"></div>
+  <p style="font-size:11px;color:var(--mut)">Default: 1234</p>
+</div>
+
+<header>
+  <div class="logo">📱 Phone Dashboard</div>
+  <button class="hbtn" id="back-hbtn" onclick="showDeviceList()" style="display:none">⬅ Devices</button>
+</header>
+
+<!-- DEVICE LIST -->
+<div id="dev-list-page">
+  <div style="padding:20px">
+    <div class="page-title">📱 My Devices</div>
+    <div class="page-sub" id="dev-count">Firebase se load ho raha hai...</div>
+    <div id="dev-list"></div>
+  </div>
+</div>
+
+<!-- DEVICE DETAIL -->
+<div id="dev-detail-page">
+  <div class="dev-header">
+    <div class="dev-avatar">📱</div>
+    <div style="flex:1">
+      <div style="font-size:16px;font-weight:600" id="dh-name">--</div>
+      <div style="font-size:12px;color:var(--mut)" id="dh-model">--</div>
+      <div style="font-size:11px;margin-top:3px" id="dh-status">--</div>
+    </div>
+    <div style="text-align:right;font-size:12px;color:var(--mut)" id="dh-info">--</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="st('home',this)">🏠 Home</button>
+    <button class="tab" onclick="st('sms',this)">💬 SMS</button>
+    <button class="tab" onclick="st('calls',this)">📞 Calls</button>
+    <button class="tab" onclick="st('files',this)">📁 Files</button>
+    <button class="tab" onclick="st('mirror',this)">📺 Mirror</button>
+    <button class="tab" onclick="st('settings',this)">⚙️ Settings</button>
+  </div>
+
+  <!-- HOME TAB -->
+  <div class="tab-content active" id="tab-home">
+    <div class="g2" style="grid-template-columns:repeat(4,1fr);margin-top:4px" id="metrics-grid">
+      <div class="metric"><div class="ml">🔋 Battery</div><div class="mv" id="m-bat">--</div><div class="ms" id="m-bst">--</div></div>
+      <div class="metric"><div class="ml">💾 Storage</div><div class="mv" id="m-stor">--</div><div class="ms" id="m-free">free</div></div>
+      <div class="metric"><div class="ml">📶 SIM 1</div><div class="mv" style="font-size:13px" id="m-sim1">--</div><div class="ms" id="m-sim1s">--</div></div>
+      <div class="metric"><div class="ml">📶 SIM 2</div><div class="mv" style="font-size:13px" id="m-sim2">--</div><div class="ms" id="m-sim2s">--</div></div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="ct">⚡ Quick Actions</div>
+        <div class="ag2">
+          <button class="ab" onclick="cmd('torch',{state:'on'})">🔦 Torch On</button>
+          <button class="ab" onclick="cmd('torch',{state:'off'})">🔦 Torch Off</button>
+          <button class="ab" onclick="cmd('dnd',{state:'on'})">🔕 DND On</button>
+          <button class="ab" onclick="cmd('dnd',{state:'off'})">🔔 DND Off</button>
+        </div>
+        <button class="btn btn-red" style="margin-top:8px" onclick="cmd('lockphone',{})">🔒 Phone Lock Karo</button>
+        <div class="msg" id="act-msg"></div>
+      </div>
+      <div class="card">
+        <div class="ct">📋 Clipboard</div>
+        <textarea id="clip-txt" placeholder="PC se Phone par text bhejo..."></textarea>
+        <button class="btn" onclick="sendClip()">📤 Phone par Bhejo</button>
+        <div class="msg" id="clip-msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SMS TAB -->
+  <div class="tab-content" id="tab-sms">
+    <div class="g2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div class="ct" style="margin:0">💬 Inbox</div>
+          <button class="ab" style="width:auto;margin:0" onclick="cmd('sms',{})">🔄 Refresh</button>
+        </div>
+        <div class="scroll" id="sms-list"><p style="color:var(--mut);font-size:12px">Refresh dabao</p></div>
+      </div>
+      <div class="card">
+        <div class="ct">📤 SMS Bhejo</div>
+        <input type="text" id="sms-num" placeholder="Number (+91...)"/>
+        <textarea id="sms-body" placeholder="Message..."></textarea>
+        <button class="btn" onclick="doSms()">📤 Bhejo</button>
+        <div class="msg" id="sms-msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALLS TAB -->
+  <div class="tab-content" id="tab-calls">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div class="ct" style="margin:0">📞 Call Logs</div>
+        <button class="ab" style="width:auto;margin:0" onclick="cmd('calllogs',{})">🔄 Refresh</button>
+      </div>
+      <div class="scroll" id="call-list"><p style="color:var(--mut);font-size:12px">Refresh dabao</p></div>
+    </div>
+  </div>
+
+  <!-- FILES TAB -->
+  <div class="tab-content" id="tab-files">
+    <div class="card">
+      <div class="ct">📁 File Browser</div>
+      <span id="back-file" onclick="goBack()" style="display:none;font-size:11px;color:var(--acc);cursor:pointer;margin-bottom:6px;display:none">⬅ Back</span>
+      <div style="font-size:11px;color:var(--acc);margin-bottom:7px;word-break:break-all" id="cur-path">/storage/emulated/0</div>
+      <div class="scroll" id="file-list"></div>
+    </div>
+  </div>
+
+  <!-- MIRROR TAB -->
+  <div class="tab-content" id="tab-mirror">
+    <div style="display:flex;gap:8px;padding:10px 0;align-items:center">
+      <button class="btn btn-grn" style="width:auto;padding:7px 14px" onclick="cmd('startmirror',{})">▶ Start</button>
+      <button class="btn btn-red" style="width:auto;padding:7px 14px" onclick="cmd('stopmirror',{})">⏹ Stop</button>
+      <span id="mirror-st" style="font-size:11px;color:var(--mut);margin-left:6px">--</span>
+      <span id="mirror-ts" style="font-size:10px;color:var(--mut);margin-left:auto"></span>
+    </div>
+    <div style="display:flex;gap:10px;align-items:flex-start">
+      <!-- LEFT CONTROLS -->
+      <div style="display:flex;flex-direction:column;gap:6px;width:52px;flex-shrink:0">
+        <button onclick="cmd('lockphone',{})" title="Lock"
+          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
+          onmouseover="this.style.background='#2a1b1b'" onmouseout="this.style.background='var(--sur2)'">🔒</button>
+        <div style="height:1px;background:var(--bdr)"></div>
+        <button onclick="gact('back')" title="Back"
+          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
+          onmouseover="this.style.background='var(--acc)'" onmouseout="this.style.background='var(--sur2)'">⬅️</button>
+        <button onclick="gact('home')" title="Home"
+          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
+          onmouseover="this.style.background='var(--acc)'" onmouseout="this.style.background='var(--sur2)'">🏠</button>
+        <button onclick="gact('recent')" title="Recent"
+          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
+          onmouseover="this.style.background='var(--acc)'" onmouseout="this.style.background='var(--sur2)'">⬜</button>
+        <div style="height:1px;background:var(--bdr)"></div>
+        <button onclick="cmd('setvolume',{level:100})" title="Volume Up"
+          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
+          onmouseover="this.style.background='var(--sur)'" onmouseout="this.style.background='var(--sur2)'">🔊</button>
+        <button onclick="cmd('setvolume',{level:0})" title="Volume Down"
+          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
+          onmouseover="this.style.background='var(--sur)'" onmouseout="this.style.background='var(--sur2)'">🔇</button>
+        <div style="height:1px;background:var(--bdr)"></div>
+        <button onclick="cmd('torch',{state:'on'})" title="Torch On"
+          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
+          onmouseover="this.style.background='#2a2a1b'" onmouseout="this.style.background='var(--sur2)'">🔦</button>
+        <button onclick="cmd('torch',{state:'off'})" title="Torch Off"
+          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
+          onmouseover="this.style.background='var(--sur)'" onmouseout="this.style.background='var(--sur2)'">💡</button>
+        <div style="height:1px;background:var(--bdr)"></div>
+        <button onclick="cmd('dnd',{state:'on'})" title="DND On"
+          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
+          onmouseover="this.style.background='var(--sur)'" onmouseout="this.style.background='var(--sur2)'">🔕</button>
+        <button onclick="askNotif()" title="Notification"
+          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
+          onmouseover="this.style.background='var(--sur)'" onmouseout="this.style.background='var(--sur2)'">🔔</button>
+      </div>
+      <!-- SCREEN -->
+      <div style="flex:1;min-width:0">
+        <div id="mirror-box" style="background:var(--sur2);border-radius:12px;min-height:420px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--bdr)">
+          <p style="color:var(--mut);font-size:12px">▶ Start dabao...</p>
+        </div>
+        <div id="touch-st" style="font-size:10px;color:var(--mut);margin-top:6px;text-align:center">Accessibility: Settings → Accessibility → Phone Dashboard</div>
+      </div>
+    </div>
+    <div class="msg" id="mirror-act-msg" style="margin-top:6px"></div>
+  </div>
+
+  <!-- SETTINGS TAB -->
+  <div class="tab-content" id="tab-settings">
+    <div class="card">
+      <div class="ct">🔐 PIN Change</div>
+      <input type="password" id="old-pin" placeholder="Purana PIN"/>
+      <input type="password" id="new-pin" placeholder="Naya PIN (4 digit)"/>
+      <button class="btn" onclick="changePin()">🔐 PIN Badlo</button>
+      <div class="msg" id="pin-msg"></div>
+    </div>
+    <div class="card">
+      <div class="ct" id="cur-dev-info">📱 Current Device</div>
+      <p style="font-size:12px;color:var(--mut)" id="cur-dev-id">--</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.0/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.0/firebase-database-compat.min.js"></script>
+<script>
+const FB={apiKey:"AIzaSyBlwbWknjK6854Oy97TQ0tdP9LD6-OujK4",projectId:"myphonedashboard",databaseURL:"https://myphonedashboard-default-rtdb.firebaseio.com"};
+
+// PIN
+let pb='';
+const CP=()=>localStorage.getItem('pin')||'1234';
+function pp(d){if(pb.length>=4)return;pb+=d;ud();if(pb.length===4)setTimeout(ck,150);}
+function pd(){pb=pb.slice(0,-1);ud();}
+function pc(){pb='';ud();}
+function ud(){for(let i=0;i<4;i++)ge('d'+i).classList.toggle('filled',i<pb.length);}
+function ck(){
+  if(pb===CP()){ge('lockscreen').style.display='none';initFB();}
+  else{ge('pin-err').textContent='❌ Galat PIN!';pb='';ud();setTimeout(()=>ge('pin-err').textContent='',1500);}
+}
+
+// Firebase
+let db,devicesRef,activeRef=null,activeListeners=[],ph=[],cp='/storage/emulated/0';
+
+function initFB(){
+  const app=firebase.initializeApp(FB);
+  db=firebase.database(app);
+  devicesRef=db.ref('/devices');
+  loadDeviceList();
+}
+
+// ── DEVICE LIST ────────────────────────────────────
+function loadDeviceList(){
+  ge('dev-list').innerHTML='<div class="empty-state"><div>⏳</div><p>Devices load ho rahi hain...</p></div>';
+  devicesRef.on('value',snap=>{
+    const data=snap.val();
+    if(!data){
+      ge('dev-list').innerHTML='<div class="empty-state"><div>📵</div><p>Koi device connected nahi</p><p style="font-size:12px;margin-top:6px">Phone par app install karo</p></div>';
+      ge('dev-count').textContent='Koi device nahi mila';
+      return;
+    }
+    const devices=Object.entries(data);
+    const online=devices.filter(([,d])=>d.info?.online).length;
+    ge('dev-count').textContent=`${devices.length} devices • ${online} online`;
+    ge('dev-list').innerHTML=devices.map(([id,d])=>{
+      const info=d.info||{};
+      const isOnline=!!info.online;
+      const bat=info.battery?.level??'--';
+      const stor=info.storage?.free_gb??'--';
+      const lastSeen=info.updated?new Date(info.updated*1000).toLocaleTimeString():'--';
+      return `<div class="dev-card" onclick="openDevice('${id}')">
+        <div class="dev-icon">📱</div>
+        <div style="flex:1">
+          <div class="dev-name">${info.device||id}</div>
+          <div class="dev-model">${info.brand||''} · ${id}</div>
+          <div class="dev-stats">
+            <span>🔋 ${bat}%</span>
+            <span>💾 ${stor}GB free</span>
+            <span>🕐 ${lastSeen}</span>
+          </div>
+        </div>
+        <span class="dev-badge ${isOnline?'online-badge':'offline-badge'}">${isOnline?'🟢 Online':'⚪ Offline'}</span>
+      </div>`;
+    }).join('');
+  });
+}
+
+// ── OPEN DEVICE ───────────────────────────────────
+function openDevice(id){
+  // Remove old listeners
+  activeListeners.forEach(({ref,fn})=>ref.off('value',fn));
+  activeListeners=[];
+  ph=[];cp='/storage/emulated/0';
+
+  activeRef=devicesRef.child(id);
+  ge('dev-list-page').style.display='none';
+  ge('dev-detail-page').style.display='block';
+  ge('back-hbtn').style.display='block';
+
+  // Reset tabs
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  ge('tab-home').classList.add('active');
+  document.querySelector('.tab').classList.add('active');
+
+  // Load device info
+  addL('info',s=>{
+    const d=s.val();if(!d)return;
+    ge('dh-name').textContent=d.device||id;
+    ge('dh-model').textContent=(d.brand||'')+' · '+id;
+    ge('dh-status').innerHTML=d.online?'<span style="color:var(--grn)">🟢 Online</span>':'<span style="color:var(--mut)">⚪ Offline</span>';
+    ge('dh-info').innerHTML=`🔋 ${d.battery?.level??'--'}%<br>📅 ${d.date||''}`;
+    ge('m-bat').textContent=(d.battery?.level??'--')+'%';
+    ge('m-bst').textContent=d.battery?.status||'--';
+    ge('m-stor').textContent=(d.storage?.used_gb??'--')+' GB';
+    ge('m-free').textContent=(d.storage?.free_gb??'--')+' GB free';
+    ge('m-sim1').textContent=d.sims?.sim1_op||'SIM 1';
+    ge('m-sim1s').textContent=d.sims?.sim1_signal||'--';
+    ge('m-sim2').textContent=d.sims?.sim2_op||'SIM 2';
+    ge('m-sim2s').textContent=d.sims?.sim2_signal||'--';
+    ge('cur-dev-id').textContent='Device ID: '+id;
+  });
+
+  addL('response',s=>{
+    const d=s.val();if(!d)return;
+    ['act-msg','sms-msg','clip-msg','mirror-act-msg'].forEach(eid=>{
+      const el=ge(eid);
+      if(el){el.textContent=d.msg||'';el.className='msg'+(d.success?'':' err');}
+    });
+  });
+
+  addL('sms',s=>{
+    const msgs=s.val();if(!msgs||!Array.isArray(msgs))return;
+    ge('sms-list').innerHTML=msgs.map(m=>`
+      <div class="li" style="flex-direction:column;align-items:flex-start;gap:2px">
+        <div style="display:flex;width:100%">
+          <span style="font-size:11px;color:var(--acc);font-weight:600;flex:1">${m.from}</span>
+          <span class="li-right">${m.date}</span>
+        </div>
+        <span style="font-size:12px">${m.body}</span>
+      </div>`).join('');
+  });
+
+  addL('calllogs',s=>{
+    const logs=s.val();if(!logs||!Array.isArray(logs))return;
+    ge('call-list').innerHTML=logs.map(l=>`
+      <div class="li">
+        <span class="tag ${l.type==='Incoming'?'t-in':l.type==='Outgoing'?'t-out':'t-mis'}">${l.type}</span>
+        <span class="li-main">${l.number}</span>
+        <span class="li-right">${l.date} · ${l.duration}</span>
+      </div>`).join('');
+  });
+
+  addL('files',s=>{
+    const d=s.val();if(!d)return;renderFiles(d.list||[],d.path||cp);
+  });
+
+  addL('screenshot',s=>{
+    const d=s.val();if(!d||!d.data)return;
+    ge('mirror-box').innerHTML=`<img src="data:image/jpeg;base64,${d.data}"
+      style="max-width:100%;border-radius:8px;cursor:crosshair" onclick="tapMirror(event,this)">`;
+    ge('mirror-st').textContent='🟢 Mirror active';
+    ge('mirror-st').style.color='var(--grn)';
+    ge('mirror-ts').textContent='Update: '+new Date(d.ts*1000).toLocaleTimeString();
+  });
+
+  addL('touch_status',s=>{
+    const v=s.val();
+    ge('touch-st').textContent=v==='connected'?'🟢 Accessibility Connected':'⚪ Settings → Accessibility → Phone Dashboard enable karo';
+  });
+
+  loadFiles(cp);
+}
+
+function showDeviceList(){
+  activeListeners.forEach(({ref,fn})=>ref.off('value',fn));
+  activeListeners=[];
+  activeRef=null;
+  ge('dev-detail-page').style.display='none';
+  ge('dev-list-page').style.display='block';
+  ge('back-hbtn').style.display='none';
+}
+
+function addL(path,fn){
+  if(!activeRef)return;
+  const ref=activeRef.child(path);
+  ref.on('value',fn);
+  activeListeners.push({ref,fn});
+}
+
+// FILES
+function loadFiles(path){
+  if(!activeRef)return;
+  cp=path;ge('cur-path').textContent=path;
+  ge('file-list').innerHTML='<p style="color:var(--mut);font-size:12px">Loading...</p>';
+  ge('back-file').style.display=ph.length>0?'block':'none';
+  cmd('files',{path});
+}
+function renderFiles(files,path){
+  const el=ge('file-list');
+  if(!files.length){el.innerHTML='<p style="color:var(--mut);font-size:12px">Koi file nahi</p>';return;}
+  el.innerHTML=files.map(f=>`
+    <div class="li" style="cursor:pointer" onclick="${f.type==='folder'?`openFolder('${path}/${f.name}')`:``}">
+      <span style="font-size:16px">${f.type==='folder'?'📁':gi(f.name)}</span>
+      <span class="li-main">${f.name}</span>
+      <span class="li-right">${f.type==='folder'?'Folder':f.size_kb+' KB'}</span>
+    </div>`).join('');
+}
+function gi(n){const e=(n.split('.').pop()||'').toLowerCase();
+  return['jpg','jpeg','png'].includes(e)?'🖼️':['mp4','mkv'].includes(e)?'🎬':['mp3','aac'].includes(e)?'🎵':e==='pdf'?'📄':e==='apk'?'📦':'📝';}
+function openFolder(p){ph.push(cp);loadFiles(p);}
+function goBack(){if(ph.length>0)loadFiles(ph.pop());}
+
+// TOUCH
+function tapMirror(e,img){
+  if(!activeRef)return;
+  const r=img.getBoundingClientRect();
+  activeRef.child('touch_cmd').set({
+    x:(e.clientX-r.left)*(img.naturalWidth/r.width)*2,
+    y:(e.clientY-r.top)*(img.naturalHeight/r.height)*2,
+    type:'tap',ts:Date.now()
+  });
+}
+function gact(a){if(activeRef)activeRef.child('touch_cmd').set({type:'global',action:a,ts:Date.now()});}
+
+// COMMANDS
+function cmd(type,args){
+  if(!activeRef){alert('Pehle device select karo');return;}
+  activeRef.child('command').set({type,args,ts:Date.now()});
+}
+function sendClip(){
+  const t=ge('clip-txt').value.trim();
+  if(!t){ge('clip-msg').textContent='Kuch likho!';return;}
+  cmd('clipboard',{text:t});ge('clip-msg').textContent='Bheja...';
+}
+function doSms(){
+  const n=ge('sms-num').value.trim(),b=ge('sms-body').value.trim();
+  if(!n||!b){ge('sms-msg').textContent='Dono bharo';return;}
+  cmd('sendsms',{number:n,message:b});ge('sms-msg').textContent='Ja raha hai...';
+}
+
+// TABS
+function st(name,el){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  ge('tab-'+name).classList.add('active');
+  el.classList.add('active');
+  if(name==='files')loadFiles(cp);
+}
+
+// PIN
+function changePin(){
+  const o=ge('old-pin').value,n=ge('new-pin').value,m=ge('pin-msg');
+  if(o!==CP()){m.textContent='❌ Purana PIN galat';m.className='msg err';return;}
+  if(n.length!==4||isNaN(n)){m.textContent='❌ 4 digit chahiye';m.className='msg err';return;}
+  localStorage.setItem('pin',n);m.textContent='✅ PIN badal gaya!';m.className='msg';
+}
+function ge(id){return document.getElementById(id);}
+function askNotif(){
+  const m=prompt('Phone par kya notification bhejni hai?');
+  if(m) cmd('notify',{title:'Dashboard',message:m});
+}
+</script>
+</body>
+</html>

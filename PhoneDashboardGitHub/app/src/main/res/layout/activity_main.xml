@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center"
+    android:padding="32dp" android:background="#0f1117">
+
+    <!-- Setup Screen (first time) -->
+    <LinearLayout android:id="@+id/setupLayout"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:gravity="center" android:visibility="gone">
+        <TextView android:text="📱" android:textSize="56sp" android:gravity="center"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"/>
+        <TextView android:text="Phone Dashboard" android:textSize="22sp"
+            android:textColor="#e8eaf6" android:textStyle="bold" android:gravity="center"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"/>
+        <TextView android:text="Is device ka naam daalo"
+            android:textSize="14sp" android:textColor="#7b7f9e" android:gravity="center"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"/>
+        <EditText android:id="@+id/etDeviceName"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="Jaise: Mera Phone, Papa ka Phone"
+            android:textColor="#e8eaf6" android:textColorHint="#7b7f9e"
+            android:background="#1a1d27" android:padding="12dp"
+            android:layout_marginBottom="12dp"/>
+        <Button android:id="@+id/btnSave"
+            android:text="✅ Save Karo"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:backgroundTint="#4f8ef7" android:textColor="#ffffff"/>
+    </LinearLayout>
+
+    <!-- Running Screen -->
+    <LinearLayout android:id="@+id/runningLayout"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:gravity="center" android:visibility="gone">
+        <TextView android:text="📱" android:textSize="56sp" android:gravity="center"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"/>
+        <TextView android:id="@+id/tvDevice" android:text="Loading..."
+            android:textSize="18sp" android:textColor="#e8eaf6" android:textStyle="bold"
+            android:gravity="center" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginBottom="8dp"/>
+        <TextView android:id="@+id/tvStatus" android:text="Connecting..."
+            android:textSize="14sp" android:textColor="#4caf50" android:gravity="center"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"/>
+        <TextView android:text="Dashboard browser mein kholein"
+            android:textSize="12sp" android:textColor="#7b7f9e" android:gravity="center"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+    </LinearLayout>
+
+</LinearLayout>

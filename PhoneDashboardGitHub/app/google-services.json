@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "23761219050",
+    "firebase_url": "https://myphonedashboard-default-rtdb.firebaseio.com",
+    "project_id": "myphonedashboard",
+    "storage_bucket": "myphonedashboard.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:23761219050:android:0fcb34c17705d0e8f79693",
+        "android_client_info": {
+          "package_name": "com.myphone.dashboard"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBlwbWknjK6854Oy97TQ0tdP9LD6-OujK4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
