@@ -165,7 +165,11 @@ class MainActivity : AppCompatActivity() {
                                               args.child("message").getValue(String::class.java) ?: "")
                     "appusage"      -> getAppUsage()
                     "lockphone"     -> lockPhone()
-                    "startmirror"   -> runOnUiThread { requestScreenCapture() }
+                    "startmirror"   -> runOnUiThread {
+                        // Clear command immediately to prevent re-trigger
+                        phoneRef.child("command").removeValue()
+                        requestScreenCapture()
+                    }
                     "stopmirror"    -> stopScreenMirror()
                     "globalaction"  -> doGlobalAction(args.child("action").getValue(String::class.java) ?: "back")
                 }
