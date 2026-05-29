@@ -513,7 +513,22 @@ function st(name,el){
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   ge('tab-'+name).classList.add('active');
   el.classList.add('active');
-  if(name==='files')loadFiles(cp);
+  if(name==='files') loadFiles(cp);
+  if(name==='mirror') refreshMirror();
+}
+
+function refreshMirror(){
+  if(!activeRef) return;
+  // Force re-read latest screenshot from Firebase
+  activeRef.child('screenshot').once('value', s=>{
+    const d=s.val();
+    if(!d||!d.data) return;
+    ge('mirror-box').innerHTML=`<img src="data:image/jpeg;base64,${d.data}"
+      style="max-width:100%;border-radius:8px;cursor:crosshair" onclick="tapMirror(event,this)">`;
+    ge('mirror-st').textContent='🟢 Mirror active';
+    ge('mirror-st').style.color='var(--grn)';
+    ge('mirror-ts').textContent='Update: '+new Date(d.ts*1000).toLocaleTimeString();
+  });
 }
 
 // PIN
