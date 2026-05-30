@@ -8,7 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.media.ImageReader
-import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
 import android.os.*
 import android.util.Base64
 import android.util.DisplayMetrics
@@ -21,6 +21,7 @@ class ScreenshotService : Service() {
 
     private var imageReader: ImageReader? = null
     private var job: Job? = null
+    private var deviceId = "device1"
 
     companion object {
         const val ACTION_START        = "START_SCREENSHOT"
@@ -29,10 +30,6 @@ class ScreenshotService : Service() {
         const val EXTRA_CODE          = "result_code"
         const val EXTRA_DATA          = "result_data"
         var isRunning = false
-
-        // MediaProjection passed directly from MainActivity
-        var pendingProjection: MediaProjection? = null
-        var pendingDeviceId: String = "device1"
     }
 
     override fun onCreate() {
@@ -43,37 +40,38 @@ class ScreenshotService : Service() {
             .setContentText("Screen mirror active")
             .setSmallIcon(android.R.drawable.ic_menu_camera)
             .build()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(2001, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
-        } else {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(2001, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+            } else {
+                startForeground(2001, notif)
+            }
+        } catch (e: Exception) {
             startForeground(2001, notif)
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_START_DIRECT -> {
-                // Use the projection that was set in MainActivity.onActivityResult
-                val projection = pendingProjection
-                val deviceId   = pendingDeviceId
-                if (projection != null) {
-                    pendingProjection = null
-                    startCapture(projection, deviceId)
-                } else {
-                    stopSelf()
-                }
+        if (intent?.action == ACTION_START) {
+            deviceId = intent.getStringExtra("device_id") ?: "device1"
+            val code = intent.getIntExtra(EXTRA_CODE, -1)
+            @Suppress("DEPRECATION")
+            val data: Intent? = intent.getParcelableExtra(EXTRA_DATA)
+            if (code != -1 && data != null) {
+                startCapture(code, data)
             }
-            ACTION_STOP -> {
-                stopCapture()
-                stopSelf()
-            }
+        } else if (intent?.action == ACTION_STOP) {
+            stopCapture()
+            stopSelf()
         }
         return START_NOT_STICKY
     }
 
-    private fun startCapture(projection: MediaProjection, deviceId: String) {
+    private fun startCapture(resultCode: Int, data: Intent) {
         try {
             isRunning = true
+            val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            val projection = mpm.getMediaProjection(resultCode, data)
 
             val metrics = DisplayMetrics()
             @Suppress("DEPRECATION")
@@ -84,17 +82,16 @@ class ScreenshotService : Service() {
             val h = metrics.heightPixels / 3
 
             imageReader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3)
-
             projection.createVirtualDisplay(
-                "ScreenCapture", w, h, metrics.densityDpi,
+                "SC", w, h, metrics.densityDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
                 imageReader!!.surface, null, null
             )
 
             job = CoroutineScope(Dispatchers.IO).launch {
-                delay(300)
+                delay(500)
                 while (isRunning) {
-                    sendFrame(deviceId)
+                    sendFrame()
                     delay(200)
                 }
             }
@@ -103,26 +100,24 @@ class ScreenshotService : Service() {
         }
     }
 
-    private fun sendFrame(deviceId: String) {
+    private fun sendFrame() {
         try {
             val img = imageReader?.acquireLatestImage() ?: return
-            val p   = img.planes[0]
+            val p = img.planes[0]
             val pad = p.rowStride - p.pixelStride * img.width
             val bmp = Bitmap.createBitmap(
                 img.width + pad / p.pixelStride, img.height, Bitmap.Config.ARGB_8888
             )
             bmp.copyPixelsFromBuffer(p.buffer)
             img.close()
-
             val out = ByteArrayOutputStream()
             bmp.compress(Bitmap.CompressFormat.JPEG, 30, out)
             bmp.recycle()
-
             FirebaseDatabase.getInstance()
                 .getReference("devices/$deviceId/screenshot")
                 .setValue(mapOf(
                     "data" to Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP),
-                    "ts"   to System.currentTimeMillis() / 1000
+                    "ts" to System.currentTimeMillis() / 1000
                 ))
         } catch (e: Exception) {}
     }
