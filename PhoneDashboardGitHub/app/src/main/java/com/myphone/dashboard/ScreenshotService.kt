@@ -9,7 +9,6 @@ import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.media.ImageReader
 import android.media.projection.MediaProjection
-import android.media.projection.MediaProjectionManager
 import android.os.*
 import android.util.Base64
 import android.util.DisplayMetrics
@@ -20,17 +19,20 @@ import java.io.ByteArrayOutputStream
 
 class ScreenshotService : Service() {
 
-    private var mediaProjection: MediaProjection? = null
     private var imageReader: ImageReader? = null
     private var job: Job? = null
-    private var deviceId = "device1"
 
     companion object {
-        const val ACTION_START = "START_SCREENSHOT"
-        const val ACTION_STOP  = "STOP_SCREENSHOT"
-        const val EXTRA_CODE   = "result_code"
-        const val EXTRA_DATA   = "result_data"
+        const val ACTION_START        = "START_SCREENSHOT"
+        const val ACTION_START_DIRECT = "START_SCREENSHOT_DIRECT"
+        const val ACTION_STOP         = "STOP_SCREENSHOT"
+        const val EXTRA_CODE          = "result_code"
+        const val EXTRA_DATA          = "result_data"
         var isRunning = false
+
+        // MediaProjection passed directly from MainActivity
+        var pendingProjection: MediaProjection? = null
+        var pendingDeviceId: String = "device1"
     }
 
     override fun onCreate() {
@@ -41,8 +43,6 @@ class ScreenshotService : Service() {
             .setContentText("Screen mirror active")
             .setSmallIcon(android.R.drawable.ic_menu_camera)
             .build()
-
-        // Android 10+ needs service type for foreground
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(2001, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
         } else {
@@ -51,33 +51,29 @@ class ScreenshotService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_START) {
-            deviceId = intent.getStringExtra("device_id") ?: "device1"
-            val code = intent.getIntExtra(EXTRA_CODE, -1)
-            @Suppress("DEPRECATION")
-            val data: Intent? = intent.getParcelableExtra(EXTRA_DATA)
-            if (code != -1 && data != null) {
-                Handler(Looper.getMainLooper()).post {
-                    startCapture(code, data)
+        when (intent?.action) {
+            ACTION_START_DIRECT -> {
+                // Use the projection that was set in MainActivity.onActivityResult
+                val projection = pendingProjection
+                val deviceId   = pendingDeviceId
+                if (projection != null) {
+                    pendingProjection = null
+                    startCapture(projection, deviceId)
+                } else {
+                    stopSelf()
                 }
             }
-        } else if (intent?.action == ACTION_STOP) {
-            stopCapture()
-            stopSelf()
+            ACTION_STOP -> {
+                stopCapture()
+                stopSelf()
+            }
         }
         return START_NOT_STICKY
     }
 
-    private fun startCapture(resultCode: Int, data: Intent) {
+    private fun startCapture(projection: MediaProjection, deviceId: String) {
         try {
             isRunning = true
-            val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-            mediaProjection = mpm.getMediaProjection(resultCode, data)
-
-            if (mediaProjection == null) {
-                isRunning = false
-                return
-            }
 
             val metrics = DisplayMetrics()
             @Suppress("DEPRECATION")
@@ -89,26 +85,25 @@ class ScreenshotService : Service() {
 
             imageReader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3)
 
-            mediaProjection!!.createVirtualDisplay(
+            projection.createVirtualDisplay(
                 "ScreenCapture", w, h, metrics.densityDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
                 imageReader!!.surface, null, null
             )
 
             job = CoroutineScope(Dispatchers.IO).launch {
-                delay(500)
+                delay(300)
                 while (isRunning) {
-                    sendFrame()
+                    sendFrame(deviceId)
                     delay(200)
                 }
             }
-
         } catch (e: Exception) {
             isRunning = false
         }
     }
 
-    private fun sendFrame() {
+    private fun sendFrame(deviceId: String) {
         try {
             val img = imageReader?.acquireLatestImage() ?: return
             val p   = img.planes[0]
@@ -135,11 +130,7 @@ class ScreenshotService : Service() {
     private fun stopCapture() {
         isRunning = false
         job?.cancel()
-        try { imageReader?.close() }   catch (e: Exception) {}
-        try { mediaProjection?.stop() } catch (e: Exception) {}
-        FirebaseDatabase.getInstance()
-            .getReference("devices/$deviceId/screenshot")
-            .removeValue()
+        try { imageReader?.close() } catch (e: Exception) {}
     }
 
     private fun createNotificationChannel() {
