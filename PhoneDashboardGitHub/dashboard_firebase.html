@@ -353,7 +353,13 @@ function loadDeviceList(){
             <span>🕐 ${lastSeen}</span>
           </div>
         </div>
-        <span class="dev-badge ${isOnline?'online-badge':'offline-badge'}">${isOnline?'🟢 Online':'⚪ Offline'}</span>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+          <span class="dev-badge ${isOnline?'online-badge':'offline-badge'}">${isOnline?'🟢 Online':'⚪ Offline'}</span>
+          <button onclick="event.stopPropagation();deleteDevice('${id}')"
+            style="font-size:11px;padding:3px 8px;border-radius:8px;background:#2a1b1b;color:#f44336;border:1px solid #4a2d2d;cursor:pointer">
+            🗑 Hatao
+          </button>
+        </div>
       </div>`;
     }).join('');
   });
@@ -572,6 +578,15 @@ function changePin(){
   localStorage.setItem('pin',n);m.textContent='✅ PIN badal gaya!';m.className='msg';
 }
 function ge(id){return document.getElementById(id);}
+function deleteDevice(id){
+  if(!confirm('Is device ko list se hatao?')) return;
+  db.ref('/devices/'+id).remove();
+}
+function deleteDevice(id){
+  if(!confirm('Is device ko list se hatao?')) return;
+  // Remove from Firebase
+  db.ref('/devices/'+id).remove();
+}
 function askNotif(){
   const m=prompt('Phone par kya notification bhejni hai?');
   if(m) cmd('notify',{title:'Dashboard',message:m});
