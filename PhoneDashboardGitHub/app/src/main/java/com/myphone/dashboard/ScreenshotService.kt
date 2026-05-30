@@ -3,10 +3,10 @@ package com.myphone.dashboard
 import android.app.*
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
-import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
@@ -21,7 +21,6 @@ import java.io.ByteArrayOutputStream
 class ScreenshotService : Service() {
 
     private var mediaProjection: MediaProjection? = null
-    private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
     private var job: Job? = null
     private var deviceId = "device1"
@@ -37,30 +36,34 @@ class ScreenshotService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        startForeground(2001, Notification.Builder(this, "screen")
+        val notif = Notification.Builder(this, "screen")
             .setContentTitle("Phone Dashboard")
             .setContentText("Screen mirror active")
             .setSmallIcon(android.R.drawable.ic_menu_camera)
-            .build())
+            .build()
+
+        // Android 10+ needs service type for foreground
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(2001, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } else {
+            startForeground(2001, notif)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_START -> {
-                deviceId = intent.getStringExtra("device_id") ?: "device1"
-                val code = intent.getIntExtra(EXTRA_CODE, -1)
-                @Suppress("DEPRECATION")
-                val data = intent.getParcelableExtra<Intent>(EXTRA_DATA)
-                if (code != -1 && data != null) {
-                    Handler(Looper.getMainLooper()).post {
-                        startCapture(code, data)
-                    }
+        if (intent?.action == ACTION_START) {
+            deviceId = intent.getStringExtra("device_id") ?: "device1"
+            val code = intent.getIntExtra(EXTRA_CODE, -1)
+            @Suppress("DEPRECATION")
+            val data: Intent? = intent.getParcelableExtra(EXTRA_DATA)
+            if (code != -1 && data != null) {
+                Handler(Looper.getMainLooper()).post {
+                    startCapture(code, data)
                 }
             }
-            ACTION_STOP -> {
-                stopCapture()
-                stopSelf()
-            }
+        } else if (intent?.action == ACTION_STOP) {
+            stopCapture()
+            stopSelf()
         }
         return START_NOT_STICKY
     }
@@ -81,21 +84,21 @@ class ScreenshotService : Service() {
             (getSystemService(Context.WINDOW_SERVICE) as WindowManager)
                 .defaultDisplay.getMetrics(metrics)
 
-            val width  = metrics.widthPixels / 3
-            val height = metrics.heightPixels / 3
+            val w = metrics.widthPixels / 3
+            val h = metrics.heightPixels / 3
 
-            imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 3)
+            imageReader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3)
 
-            virtualDisplay = mediaProjection?.createVirtualDisplay(
-                "ScreenCapture", width, height, metrics.densityDpi,
+            mediaProjection!!.createVirtualDisplay(
+                "ScreenCapture", w, h, metrics.densityDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                imageReader?.surface, null, null
+                imageReader!!.surface, null, null
             )
 
             job = CoroutineScope(Dispatchers.IO).launch {
                 delay(500)
                 while (isRunning) {
-                    takeScreenshot()
+                    sendFrame()
                     delay(200)
                 }
             }
@@ -105,41 +108,35 @@ class ScreenshotService : Service() {
         }
     }
 
-    private fun takeScreenshot() {
+    private fun sendFrame() {
         try {
-            val image = imageReader?.acquireLatestImage() ?: return
-            val planes = image.planes
-            val buffer = planes[0].buffer
-            val pixelStride = planes[0].pixelStride
-            val rowStride   = planes[0].rowStride
-            val rowPadding  = rowStride - pixelStride * image.width
-
-            val bitmap = Bitmap.createBitmap(
-                image.width + rowPadding / pixelStride,
-                image.height, Bitmap.Config.ARGB_8888
+            val img = imageReader?.acquireLatestImage() ?: return
+            val p   = img.planes[0]
+            val pad = p.rowStride - p.pixelStride * img.width
+            val bmp = Bitmap.createBitmap(
+                img.width + pad / p.pixelStride, img.height, Bitmap.Config.ARGB_8888
             )
-            bitmap.copyPixelsFromBuffer(buffer)
-            image.close()
+            bmp.copyPixelsFromBuffer(p.buffer)
+            img.close()
 
             val out = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 30, out)
-            bitmap.recycle()
-
-            val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+            bmp.compress(Bitmap.CompressFormat.JPEG, 30, out)
+            bmp.recycle()
 
             FirebaseDatabase.getInstance()
                 .getReference("devices/$deviceId/screenshot")
-                .setValue(mapOf("data" to b64, "ts" to System.currentTimeMillis() / 1000))
-
-        } catch (e: Exception) { }
+                .setValue(mapOf(
+                    "data" to Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP),
+                    "ts"   to System.currentTimeMillis() / 1000
+                ))
+        } catch (e: Exception) {}
     }
 
     private fun stopCapture() {
         isRunning = false
         job?.cancel()
-        try { virtualDisplay?.release() } catch (e: Exception) {}
-        try { imageReader?.close() }      catch (e: Exception) {}
-        try { mediaProjection?.stop() }   catch (e: Exception) {}
+        try { imageReader?.close() }   catch (e: Exception) {}
+        try { mediaProjection?.stop() } catch (e: Exception) {}
         FirebaseDatabase.getInstance()
             .getReference("devices/$deviceId/screenshot")
             .removeValue()
