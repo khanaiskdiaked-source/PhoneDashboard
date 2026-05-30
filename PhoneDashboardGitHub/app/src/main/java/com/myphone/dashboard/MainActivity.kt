@@ -165,10 +165,9 @@ class MainActivity : AppCompatActivity() {
                                               args.child("message").getValue(String::class.java) ?: "")
                     "appusage"      -> getAppUsage()
                     "lockphone"     -> lockPhone()
-                    "startmirror"   -> runOnUiThread {
-                        // Clear command immediately to prevent re-trigger
+                    "startmirror"   -> {
                         phoneRef.child("command").removeValue()
-                        requestScreenCapture()
+                        runOnUiThread { requestScreenCapture() }
                     }
                     "stopmirror"    -> stopScreenMirror()
                     "globalaction"  -> doGlobalAction(args.child("action").getValue(String::class.java) ?: "back")
@@ -180,9 +179,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestScreenCapture() {
         try {
-            val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            // Bring app to foreground first - required on OPPO/ColorOS
+            val bringToFront = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            startActivity(bringToFront)
+
+            val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager
             startActivityForResult(mpm.createScreenCaptureIntent(), SCREEN_CAPTURE_REQUEST)
-        } catch (e: Exception) { respond(false, "Error: ${e.message}") }
+        } catch (e: Exception) {
+            respond(false, "Mirror error: \${e.message}")
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
