@@ -441,7 +441,7 @@ function openDevice(id){
     const img = ge('mirror-box').querySelector('img');
     const src = 'data:image/jpeg;base64,'+d.data;
     if(img){
-      img.src = src; // update existing image (faster)
+      img.src = src;
     } else {
       ge('mirror-box').innerHTML=`<img src="${src}"
         style="max-width:100%;max-height:500px;border-radius:8px;cursor:crosshair"
@@ -450,6 +450,19 @@ function openDevice(id){
     ge('mirror-st').textContent='🟢 Mirror active';
     ge('mirror-st').style.color='var(--grn)';
     ge('mirror-ts').textContent='🕐 '+new Date(d.ts*1000).toLocaleTimeString();
+  });
+
+  // Error/status log listener
+  addL('mirror_log',s=>{
+    const d=s.val(); if(!d) return;
+    const el = ge('mirror-st');
+    if(d.error){
+      el.textContent = d.error;
+      el.style.color = 'var(--red)';
+    } else if(d.status){
+      el.textContent = d.status;
+      el.style.color = d.status.includes('✅') ? 'var(--grn)' : 'var(--mut)';
+    }
   });
 
   addL('touch_status',s=>{
