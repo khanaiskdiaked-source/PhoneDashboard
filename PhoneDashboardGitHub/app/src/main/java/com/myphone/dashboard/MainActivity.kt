@@ -188,20 +188,16 @@ class MainActivity : AppCompatActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == SCREEN_CAPTURE_REQUEST && resultCode == RESULT_OK && data != null) {
-            // Android 14: MediaProjection token must be used IMMEDIATELY
-            // Get projection here in onActivityResult, then pass to service
-            val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager
-            val projection = mpm.getMediaProjection(resultCode, data)
-            
-            // Store projection in companion object for service to use
-            ScreenshotService.pendingProjection = projection
-            ScreenshotService.pendingDeviceId = deviceId
-            
             val intent = Intent(this, ScreenshotService::class.java).apply {
-                action = ScreenshotService.ACTION_START_DIRECT
+                action = ScreenshotService.ACTION_START
+                putExtra(ScreenshotService.EXTRA_CODE, resultCode)
+                putExtra(ScreenshotService.EXTRA_DATA, data)
+                putExtra("device_id", deviceId)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                startForegroundService(intent) else startService(intent)
+                startForegroundService(intent)
+            else
+                startService(intent)
             respond(true, "Screen mirror shuru!")
         }
     }
