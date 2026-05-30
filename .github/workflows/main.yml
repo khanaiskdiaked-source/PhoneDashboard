@@ -16,6 +16,14 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Find project directory
+        run: |
+          echo "Root contents:"
+          ls -la
+          echo "Finding settings.gradle:"
+          find . -name "settings.gradle" 2>/dev/null
+          find . -name "build.gradle" -maxdepth 3 2>/dev/null
+
       - name: Setup Gradle 7.5
         uses: gradle/gradle-build-action@v2
         with:
@@ -26,12 +34,23 @@ jobs:
           echo "android.useAndroidX=true" > gradle.properties
           echo "android.enableJetifier=true" >> gradle.properties
           echo "org.gradle.jvmargs=-Xmx2048m" >> gradle.properties
+          # Also add in subfolder if exists
+          find . -name "settings.gradle" -exec dirname {} \; | while read dir; do
+            echo "android.useAndroidX=true" > "$dir/gradle.properties"
+            echo "android.enableJetifier=true" >> "$dir/gradle.properties"
+            echo "org.gradle.jvmargs=-Xmx2048m" >> "$dir/gradle.properties"
+          done
 
       - name: Build APK
-        run: gradle assembleDebug
+        run: |
+          # Find the directory with settings.gradle and build from there
+          PROJECT_DIR=$(find . -name "settings.gradle" -exec dirname {} \; | head -1)
+          echo "Building from: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
           name: PhoneDashboard-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
           retention-days: 30
