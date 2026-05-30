@@ -272,6 +272,12 @@ input[type=password]{width:100%;background:var(--bg);border:1px solid var(--bdr)
       </div>
     </div>
     <div class="msg" id="mirror-act-msg" style="margin-top:6px"></div>
+    <!-- Debug info -->
+    <div id="mirror-debug" style="font-size:10px;color:var(--mut);margin-top:8px;padding:8px;background:var(--sur2);border-radius:8px;display:none">
+      <div>📡 Firebase path: <span id="dbg-path">--</span></div>
+      <div>📦 Data size: <span id="dbg-size">--</span></div>
+      <div>🕐 Last received: <span id="dbg-time">--</span></div>
+    </div>
   </div>
 
   <!-- SETTINGS TAB -->
@@ -424,12 +430,20 @@ function openDevice(id){
   });
 
   addL('screenshot',s=>{
-    const d=s.val();if(!d||!d.data)return;
-    ge('mirror-box').innerHTML=`<img src="data:image/jpeg;base64,${d.data}"
-      style="max-width:100%;border-radius:8px;cursor:crosshair" onclick="tapMirror(event,this)">`;
+    const d=s.val();
+    if(!d||!d.data) return;
+    const img = ge('mirror-box').querySelector('img');
+    const src = 'data:image/jpeg;base64,'+d.data;
+    if(img){
+      img.src = src; // update existing image (faster)
+    } else {
+      ge('mirror-box').innerHTML=`<img src="${src}"
+        style="max-width:100%;max-height:500px;border-radius:8px;cursor:crosshair"
+        onclick="tapMirror(event,this)">`;
+    }
     ge('mirror-st').textContent='🟢 Mirror active';
     ge('mirror-st').style.color='var(--grn)';
-    ge('mirror-ts').textContent='Update: '+new Date(d.ts*1000).toLocaleTimeString();
+    ge('mirror-ts').textContent='🕐 '+new Date(d.ts*1000).toLocaleTimeString();
   });
 
   addL('touch_status',s=>{
@@ -526,15 +540,27 @@ function st(name,el){
 
 function refreshMirror(){
   if(!activeRef) return;
-  // Force re-read latest screenshot from Firebase
+  ge('mirror-debug').style.display='block';
+  ge('dbg-path').textContent = activeRef.key+'/screenshot';
   activeRef.child('screenshot').once('value', s=>{
     const d=s.val();
-    if(!d||!d.data) return;
-    ge('mirror-box').innerHTML=`<img src="data:image/jpeg;base64,${d.data}"
-      style="max-width:100%;border-radius:8px;cursor:crosshair" onclick="tapMirror(event,this)">`;
+    if(!d){
+      ge('mirror-st').textContent='⚪ No data yet - Start Mirror karo';
+      return;
+    }
+    if(!d.data){
+      ge('mirror-st').textContent='⚠️ Data aaya par image nahi';
+      return;
+    }
+    ge('dbg-size').textContent = Math.round(d.data.length/1024)+' KB';
+    ge('dbg-time').textContent = d.ts ? new Date(d.ts*1000).toLocaleTimeString() : '--';
+    const src='data:image/jpeg;base64,'+d.data;
+    ge('mirror-box').innerHTML=`<img src="${src}"
+      style="max-width:100%;max-height:500px;border-radius:8px;cursor:crosshair"
+      onclick="tapMirror(event,this)">`;
     ge('mirror-st').textContent='🟢 Mirror active';
     ge('mirror-st').style.color='var(--grn)';
-    ge('mirror-ts').textContent='Update: '+new Date(d.ts*1000).toLocaleTimeString();
+    ge('mirror-ts').textContent='🕐 '+new Date(d.ts*1000).toLocaleTimeString();
   });
 }
 
