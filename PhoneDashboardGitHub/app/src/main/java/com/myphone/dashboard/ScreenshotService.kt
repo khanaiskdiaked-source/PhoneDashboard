@@ -81,8 +81,8 @@ class ScreenshotService : Service() {
                 return
             }
 
-            // Register callback to handle projection stop
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            // Register callback to handle projection stop (Android 14+)
+            if (Build.VERSION.SDK_INT >= 34) {
                 mediaProjection?.registerCallback(object : MediaProjection.Callback() {
                     override fun onStop() {
                         stopCapture()
