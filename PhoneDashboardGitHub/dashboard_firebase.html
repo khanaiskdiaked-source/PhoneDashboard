@@ -423,6 +423,14 @@ function openDevice(id){
     const d=s.val();if(!d)return;renderFiles(d.list||[],d.path||cp);
   });
 
+  addL('mirror_error',s=>{
+    const d=s.val();if(!d||!d.msg)return;
+    ge('mirror-st').textContent='❌ Error: '+d.msg;
+    ge('mirror-st').style.color='var(--red)';
+    ge('mirror-act-msg').textContent='⚠️ '+d.msg;
+    ge('mirror-act-msg').className='msg err';
+  });
+
   addL('screenshot',s=>{
     const d=s.val();if(!d||!d.data)return;
     ge('mirror-box').innerHTML=`<img src="data:image/jpeg;base64,${d.data}"
