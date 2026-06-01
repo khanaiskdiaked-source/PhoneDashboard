@@ -78,6 +78,7 @@ class ScreenshotService : Service() {
 
             if (mediaProjection == null) {
                 isRunning = false
+                logError("mediaProjection null — getMediaProjection failed. resultCode=$resultCode")
                 return
             }
 
@@ -125,6 +126,7 @@ class ScreenshotService : Service() {
 
         } catch (e: Exception) {
             isRunning = false
+            logError("startCapture: ${e.javaClass.simpleName} — ${e.message}")
         }
     }
 
@@ -163,7 +165,9 @@ class ScreenshotService : Service() {
                     "ts"   to System.currentTimeMillis() / 1000
                 ))
 
-        } catch (e: Exception) { /* ignore single frame errors */ }
+        } catch (e: Exception) {
+            logError("takeScreenshot: ${e.javaClass.simpleName} — ${e.message}")
+        }
     }
 
     private fun stopCapture() {
@@ -175,6 +179,15 @@ class ScreenshotService : Service() {
         FirebaseDatabase.getInstance()
             .getReference("devices/$deviceId/screenshot")
             .removeValue()
+    }
+
+    private fun logError(msg: String) {
+        FirebaseDatabase.getInstance()
+            .getReference("devices/$deviceId/mirror_error")
+            .setValue(mapOf(
+                "msg" to msg,
+                "ts"  to System.currentTimeMillis() / 1000
+            ))
     }
 
     private fun createNotificationChannel() {
