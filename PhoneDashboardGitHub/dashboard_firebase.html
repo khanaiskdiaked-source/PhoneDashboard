@@ -149,31 +149,13 @@ input[type=password]{width:100%;background:var(--bg);border:1px solid var(--bdr)
 
   <!-- HOME TAB -->
   <div class="tab-content active" id="tab-home">
-    <div class="g2" style="grid-template-columns:repeat(4,1fr);margin-top:4px" id="metrics-grid">
-      <div class="metric"><div class="ml">🔋 Battery</div><div class="mv" id="m-bat">--</div><div class="ms" id="m-bst">--</div></div>
-      <div class="metric"><div class="ml">💾 Storage</div><div class="mv" id="m-stor">--</div><div class="ms" id="m-free">free</div></div>
-      <div class="metric"><div class="ml">📶 SIM 1</div><div class="mv" style="font-size:13px" id="m-sim1">--</div><div class="ms" id="m-sim1s">--</div></div>
-      <div class="metric"><div class="ml">📶 SIM 2</div><div class="mv" style="font-size:13px" id="m-sim2">--</div><div class="ms" id="m-sim2s">--</div></div>
+    <div class="card" style="margin-top:8px">
+      <div class="ct">📋 Clipboard</div>
+      <textarea id="clip-txt" placeholder="PC se Phone par text bhejo..."></textarea>
+      <button class="btn" onclick="sendClip()">📤 Phone par Bhejo</button>
+      <div class="msg" id="clip-msg"></div>
     </div>
-    <div class="g2">
-      <div class="card">
-        <div class="ct">⚡ Quick Actions</div>
-        <div class="ag2">
-          <button class="ab" onclick="cmd('torch',{state:'on'})">🔦 Torch On</button>
-          <button class="ab" onclick="cmd('torch',{state:'off'})">🔦 Torch Off</button>
-          <button class="ab" onclick="cmd('dnd',{state:'on'})">🔕 DND On</button>
-          <button class="ab" onclick="cmd('dnd',{state:'off'})">🔔 DND Off</button>
-        </div>
-        <button class="btn btn-red" style="margin-top:8px" onclick="cmd('lockphone',{})">🔒 Phone Lock Karo</button>
-        <div class="msg" id="act-msg"></div>
-      </div>
-      <div class="card">
-        <div class="ct">📋 Clipboard</div>
-        <textarea id="clip-txt" placeholder="PC se Phone par text bhejo..."></textarea>
-        <button class="btn" onclick="sendClip()">📤 Phone par Bhejo</button>
-        <div class="msg" id="clip-msg"></div>
-      </div>
-    </div>
+    <div class="msg" id="act-msg"></div>
   </div>
 
   <!-- SMS TAB -->
@@ -241,27 +223,6 @@ input[type=password]{width:100%;background:var(--bg);border:1px solid var(--bdr)
         <button onclick="gact('recent')" title="Recent"
           style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
           onmouseover="this.style.background='var(--acc)'" onmouseout="this.style.background='var(--sur2)'">⬜</button>
-        <div style="height:1px;background:var(--bdr)"></div>
-        <button onclick="cmd('setvolume',{level:100})" title="Volume Up"
-          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
-          onmouseover="this.style.background='var(--sur)'" onmouseout="this.style.background='var(--sur2)'">🔊</button>
-        <button onclick="cmd('setvolume',{level:0})" title="Volume Down"
-          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
-          onmouseover="this.style.background='var(--sur)'" onmouseout="this.style.background='var(--sur2)'">🔇</button>
-        <div style="height:1px;background:var(--bdr)"></div>
-        <button onclick="cmd('torch',{state:'on'})" title="Torch On"
-          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
-          onmouseover="this.style.background='#2a2a1b'" onmouseout="this.style.background='var(--sur2)'">🔦</button>
-        <button onclick="cmd('torch',{state:'off'})" title="Torch Off"
-          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
-          onmouseover="this.style.background='var(--sur)'" onmouseout="this.style.background='var(--sur2)'">💡</button>
-        <div style="height:1px;background:var(--bdr)"></div>
-        <button onclick="cmd('dnd',{state:'on'})" title="DND On"
-          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
-          onmouseover="this.style.background='var(--sur)'" onmouseout="this.style.background='var(--sur2)'">🔕</button>
-        <button onclick="askNotif()" title="Notification"
-          style="width:48px;height:48px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);font-size:22px;cursor:pointer"
-          onmouseover="this.style.background='var(--sur)'" onmouseout="this.style.background='var(--sur2)'">🔔</button>
       </div>
       <!-- SCREEN -->
       <div style="flex:1;min-width:0">
