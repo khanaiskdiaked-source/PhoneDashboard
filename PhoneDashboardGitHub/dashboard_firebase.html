@@ -265,8 +265,18 @@ input[type=password]{width:100%;background:var(--bg);border:1px solid var(--bdr)
       </div>
       <!-- SCREEN -->
       <div style="flex:1;min-width:0">
-        <div id="mirror-box" style="background:var(--sur2);border-radius:12px;min-height:420px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--bdr)">
-          <p style="color:var(--mut);font-size:12px">▶ Start dabao...</p>
+        <div style="position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--bdr);background:var(--sur2);min-height:420px">
+          <div id="mirror-box" style="display:flex;align-items:center;justify-content:center;min-height:420px">
+            <p style="color:var(--mut);font-size:12px">▶ Start dabao...</p>
+          </div>
+          <!-- Touch overlay - captures all touch events -->
+          <div id="touch-overlay"
+            style="position:absolute;inset:0;z-index:10;touch-action:none;"
+            ontouchstart="overlayTouchStart(event)"
+            ontouchend="overlayTouchEnd(event)"
+            ontouchmove="return false"
+            onclick="overlayClick(event)">
+          </div>
         </div>
         <div id="touch-st" style="font-size:10px;color:var(--mut);margin-top:6px;text-align:center">Accessibility: Settings → Accessibility → Phone Dashboard</div>
       </div>
@@ -532,6 +542,56 @@ function tapMirror(e,img){
   activeRef.child('touch_cmd').set({x, y, type:'tap', ts:Date.now()});
 }
 function gact(a){if(activeRef)activeRef.child('touch_cmd').set({type:'global',action:a,ts:Date.now()});}
+
+// Overlay touch handlers
+let _tx=0,_ty=0,_tt=0;
+function overlayTouchStart(e){
+  e.preventDefault();
+  _tx=e.touches[0].clientX;
+  _ty=e.touches[0].clientY;
+  _tt=Date.now();
+}
+function overlayTouchEnd(e){
+  e.preventDefault();
+  if(!activeRef) return;
+  const overlay=document.getElementById('touch-overlay');
+  const img=document.getElementById('mirror-box').querySelector('img');
+  if(!img) return;
+  const r=img.getBoundingClientRect();
+  const t=e.changedTouches[0];
+  const dx=t.clientX-_tx, dy=t.clientY-_ty;
+  const dist=Math.sqrt(dx*dx+dy*dy);
+  const scaleX=(img.naturalWidth*3)/r.width;
+  const scaleY=(img.naturalHeight*3)/r.height;
+  if(dist<15){
+    // Tap
+    activeRef.child('touch_cmd').set({
+      x:(t.clientX-r.left)*scaleX,
+      y:(t.clientY-r.top)*scaleY,
+      type:'tap',ts:Date.now()
+    });
+  } else {
+    // Swipe
+    activeRef.child('touch_cmd').set({
+      x:(_tx-r.left)*scaleX, y:(_ty-r.top)*scaleY,
+      x2:(t.clientX-r.left)*scaleX, y2:(t.clientY-r.top)*scaleY,
+      type:'swipe',ts:Date.now()
+    });
+  }
+}
+function overlayClick(e){
+  if(!activeRef) return;
+  const img=document.getElementById('mirror-box').querySelector('img');
+  if(!img) return;
+  const r=img.getBoundingClientRect();
+  const scaleX=(img.naturalWidth*3)/r.width;
+  const scaleY=(img.naturalHeight*3)/r.height;
+  activeRef.child('touch_cmd').set({
+    x:(e.clientX-r.left)*scaleX,
+    y:(e.clientY-r.top)*scaleY,
+    type:'tap',ts:Date.now()
+  });
+}
 
 // Swipe support
 let touchStartX=0, touchStartY=0, touchStartTime=0;
