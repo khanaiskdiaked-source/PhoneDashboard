@@ -442,10 +442,15 @@ function openDevice(id){
     const src = 'data:image/jpeg;base64,'+d.data;
     if(img){
       img.src = src;
+      // Keep touch events on update
+      img.ontouchend = (e) => tapMirror(e, img);
     } else {
       ge('mirror-box').innerHTML=`<img src="${src}"
-        style="max-width:100%;max-height:500px;border-radius:8px;cursor:crosshair"
-        onclick="tapMirror(event,this)">`;
+        style="max-width:100%;max-height:500px;border-radius:8px;cursor:crosshair;touch-action:none"
+        onclick="tapMirror(event,this)"
+        ontouchstart="mirrorTouchStart(event,this)"
+        ontouchend="mirrorTouchEnd(event,this)"
+        ondragstart="return false">`;
     }
     ge('mirror-st').textContent='🟢 Mirror active';
     ge('mirror-st').style.color='var(--grn)';
@@ -514,15 +519,55 @@ function goBack(){if(ph.length>0)loadFiles(ph.pop());}
 
 // TOUCH
 function tapMirror(e,img){
-  if(!activeRef)return;
-  const r=img.getBoundingClientRect();
-  activeRef.child('touch_cmd').set({
-    x:(e.clientX-r.left)*(img.naturalWidth/r.width)*2,
-    y:(e.clientY-r.top)*(img.naturalHeight/r.height)*2,
-    type:'tap',ts:Date.now()
-  });
+  if(!activeRef) return;
+  e.preventDefault();
+  const r = img.getBoundingClientRect();
+  // Support both touch and mouse
+  const clientX = e.touches ? e.touches[0].clientX : (e.changedTouches ? e.changedTouches[0].clientX : e.clientX);
+  const clientY = e.touches ? e.touches[0].clientY : (e.changedTouches ? e.changedTouches[0].clientY : e.clientY);
+  const scaleX = (img.naturalWidth * 3) / r.width;
+  const scaleY = (img.naturalHeight * 3) / r.height;
+  const x = (clientX - r.left) * scaleX;
+  const y = (clientY - r.top) * scaleY;
+  activeRef.child('touch_cmd').set({x, y, type:'tap', ts:Date.now()});
 }
 function gact(a){if(activeRef)activeRef.child('touch_cmd').set({type:'global',action:a,ts:Date.now()});}
+
+// Swipe support
+let touchStartX=0, touchStartY=0, touchStartTime=0;
+function mirrorTouchStart(e,img){
+  e.preventDefault();
+  const t = e.touches[0];
+  touchStartX = t.clientX;
+  touchStartY = t.clientY;
+  touchStartTime = Date.now();
+}
+function mirrorTouchEnd(e,img){
+  e.preventDefault();
+  if(!activeRef) return;
+  const r = img.getBoundingClientRect();
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchStartX;
+  const dy = t.clientY - touchStartY;
+  const dt = Date.now() - touchStartTime;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  const scaleX = (img.naturalWidth * 3) / r.width;
+  const scaleY = (img.naturalHeight * 3) / r.height;
+
+  if(dist < 10 && dt < 300){
+    // Tap
+    const x = (t.clientX - r.left) * scaleX;
+    const y = (t.clientY - r.top) * scaleY;
+    activeRef.child('touch_cmd').set({x, y, type:'tap', ts:Date.now()});
+  } else if(dist > 30){
+    // Swipe
+    const x1 = (touchStartX - r.left) * scaleX;
+    const y1 = (touchStartY - r.top) * scaleY;
+    const x2 = (t.clientX - r.left) * scaleX;
+    const y2 = (t.clientY - r.top) * scaleY;
+    activeRef.child('touch_cmd').set({x:x1, y:y1, x2:x2, y2:y2, type:'swipe', ts:Date.now()});
+  }
+}
 
 // COMMANDS
 function cmd(type,args){
