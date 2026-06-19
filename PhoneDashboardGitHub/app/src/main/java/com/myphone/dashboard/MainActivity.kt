@@ -92,6 +92,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<android.view.View>(R.id.setupLayout).visibility = android.view.View.GONE
         findViewById<android.view.View>(R.id.runningLayout).visibility = android.view.View.VISIBLE
 
+        // Save deviceId for TouchAccessibilityService
+        getSharedPreferences("dashboard", Context.MODE_PRIVATE)
+            .edit().putString("device_id", deviceId).apply()
+
         ActivityCompat.requestPermissions(this, PERMISSIONS, 100)
         listenForCommands()
 
