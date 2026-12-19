@@ -27,7 +27,7 @@
 
     <application
         android:label="Phone Dashboard"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@android:drawable/ic_menu_manage"
         android:allowBackup="false"
         android:usesCleartextTraffic="true">
 
