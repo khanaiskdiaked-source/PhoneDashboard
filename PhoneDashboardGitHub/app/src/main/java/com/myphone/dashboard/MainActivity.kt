@@ -183,11 +183,16 @@ class MainActivity : AppCompatActivity() {
                                              args.child("message").getValue(String::class.java) ?: "")
                     "appusage"     -> getAppUsage()
                     "lockphone"    -> lockPhone()
-                    "startmirror"  -> {
-                        phoneRef.child("command").removeValue()
-                        runOnUiThread { startMirror() }
-                    }
-                    "stopmirror"   -> stopScreenMirror()
+                    "startmirror" -> {
+    phoneRef.child("command").removeValue()
+    TouchAccessibilityService.instance?.startMirror()
+    respond(true, "Mirror started (accessibility)")
+}
+"stopmirror" -> {
+    TouchAccessibilityService.instance?.stopMirror()
+    phoneRef.child("command").removeValue()
+    respond(true, "Mirror stopped")
+}
                     "globalaction" -> doGlobalAction(args.child("action").getValue(String::class.java) ?: "back")
                 }
             }
