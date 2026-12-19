@@ -201,20 +201,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startMirror() {
-        try {
-            val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-            screenCaptureLauncher.launch(mpm.createScreenCaptureIntent())
-        } catch (e: Exception) {
-            respond(false, "❌ Mirror start error: ${e.message}")
-        }
-    }
+    TouchAccessibilityService.instance?.startMirror()
+}
 
     private fun stopScreenMirror() {
-        startService(Intent(this, ScreenshotService::class.java).apply {
-            action = ScreenshotService.ACTION_STOP
-        })
-        respond(true, "Mirror band!")
-    }
+    TouchAccessibilityService.instance?.stopMirror()
+    respond(true, "Mirror band")
+}
 
     private fun doGlobalAction(action: String) {
         phoneRef.child("touch_cmd").setValue(mapOf("type" to "global", "action" to action))
