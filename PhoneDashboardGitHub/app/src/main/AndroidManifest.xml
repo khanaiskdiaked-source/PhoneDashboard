@@ -26,6 +26,7 @@
         tools:ignore="ProtectedPermissions"/>
 
     <application
+        android:theme="@style/Theme.PhoneDashboard"
         android:label="Phone Dashboard"
         android:allowBackup="false"
         android:usesCleartextTraffic="true">
