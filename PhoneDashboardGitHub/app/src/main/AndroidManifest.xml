@@ -27,11 +27,11 @@
 
     <application
         android:label="Phone Dashboard"
-        android:icon="@android:drawable/ic_menu_manage"
         android:allowBackup="false"
         android:usesCleartextTraffic="true">
 
-        <activity android:name=".MainActivity"
+        <activity
+            android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -39,11 +39,13 @@
             </intent-filter>
         </activity>
 
-        <service android:name=".ScreenshotService"
+        <service
+            android:name=".ScreenshotService"
             android:foregroundServiceType="mediaProjection"
             android:exported="false"/>
 
-        <service android:name=".TouchAccessibilityService"
+        <service
+            android:name=".TouchAccessibilityService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
             <intent-filter>
@@ -51,13 +53,15 @@
             </intent-filter>
             <meta-data
                 android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_service"
+                android:resource="@xml/accessibility_service"/>
         </service>
 
-        <receiver android:name=".DeviceAdminReceiver"
+        <receiver
+            android:name=".DeviceAdminReceiver"
             android:permission="android.permission.BIND_DEVICE_ADMIN"
             android:exported="true">
-            <meta-data android:name="android.app.device_admin"
+            <meta-data
+                android:name="android.app.device_admin"
                 android:resource="@xml/device_admin"/>
             <intent-filter>
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED"/>
