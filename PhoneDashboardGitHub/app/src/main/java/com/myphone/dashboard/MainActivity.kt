@@ -200,11 +200,7 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    private fun stopScreenMirror() {
-    TouchAccessibilityService.instance?.stopMirror()
-    respond(true, "Mirror band")
-}
-
+    
     private fun stopScreenMirror() {
     TouchAccessibilityService.instance?.stopMirror()
     respond(true, "Mirror band")
